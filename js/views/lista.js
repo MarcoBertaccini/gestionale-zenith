@@ -1,7 +1,7 @@
 // Lista prospect: ricerca, filtri e creazione di un nuovo prospect.
 import { h, pageHeader } from '../dom.js';
 import { formatDate, todayISO } from '../format.js';
-import { STATI, statoBadge, callButton, skeleton, errorBox, normalize, takeFlash } from '../ui.js';
+import { STATI, statoBadge, callButton, skeleton, errorBox, normalize, takeFlash, categoriaChiamata } from '../ui.js';
 import { getTagSito, getOrigini, getProfili } from '../lookups.js';
 
 const FILTRI_KEY = 'zenith-lista-filtri';
@@ -245,7 +245,8 @@ function listRow(r, today) {
   const luogo = [r.citta, r.settore].filter((x) => x?.trim()).join(', ');
   const azione = r.prossima_azione?.trim();
 
-  const cls = ['row', late ? 'row-late' : '', r.stato === 'perso' ? 'row-perso' : ''].filter(Boolean).join(' ');
+  const cat = categoriaChiamata(r); // verde = da chiamare, arancione = da richiamare
+  const cls = ['row', late ? 'row-late' : '', r.stato === 'perso' ? 'row-perso' : '', cat ? `row-${cat}` : ''].filter(Boolean).join(' ');
   return h('li', { class: cls },
     h('a', { class: 'row-main', href: `#/prospect/${r.id}` },
       h('span', { class: 'row-name' }, r.nome_attivita),

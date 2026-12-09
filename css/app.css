@@ -673,6 +673,15 @@ input[aria-invalid="true"] { border-color: var(--late); }
   text-decoration-color: #8D979F;
 }
 .row-perso .badge-perso { background: #3D4750; color: #fff; }
+
+/* Da chiamare (verde) e da richiamare (arancione): si vedono a colpo d'occhio */
+.row-da-chiamare { background: #EEF8F1; box-shadow: inset 4px 0 0 #2E8B4E; }
+.row-richiamare { background: #FFF3E5; box-shadow: inset 4px 0 0 #E07A12; }
+.row-da-chiamare .badge { background: #2E7D46; color: #fff; }
+.row-richiamare .badge { background: #B4540A; color: #fff; }
+/* In ritardo vince la barra rossa */
+.row-late.row-da-chiamare,
+.row-late.row-richiamare { box-shadow: inset 4px 0 0 var(--late); }
 .row-date { color: var(--muted); }
 
 .badge {

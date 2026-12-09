@@ -114,3 +114,17 @@ export function motivoPersoTesto(prospect, motivi) {
   const nota = prospect.motivo_perso_nota?.trim();
   return isMotivoAltro(m.id, motivi) && nota ? `${nome}: ${nota}` : nome;
 }
+
+/**
+ * Chi devo ancora chiamare e chi ho già chiamato:
+ * - 'richiamare': stato Non risponde, oppure aperto con prossima azione "Richiamare"
+ *   (l'esito "Parlato, richiamare" non cambia lo stato, quindi lo stato da solo non basta);
+ * - 'da-chiamare': stato Da chiamare senza richiamo in programma (mai sentito);
+ * - null: tutti gli altri.
+ */
+export function categoriaChiamata(p) {
+  if (p.stato === 'vinto' || p.stato === 'perso') return null;
+  if (p.stato === 'non_risponde' || normalize(p.prossima_azione).startsWith('richiam')) return 'richiamare';
+  if (p.stato === 'da_chiamare') return 'da-chiamare';
+  return null;
+}
