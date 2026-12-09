@@ -95,7 +95,7 @@ export default async function lista(main, { sb, state }) {
         getTagSito(), getOrigini(), getProfili(),
       ]);
       if (res.error) throw res.error;
-      rows = res.data.sort(byNome);
+      rows = res.data.sort(byChiusiPoiNome);
       lookups = { tag, origini, profili };
     } catch {
       content.removeAttribute('aria-busy');
@@ -195,7 +195,17 @@ export default async function lista(main, { sb, state }) {
     }
 
     const today = todayISO();
-    content.replaceChildren(h('ul', { class: 'rows', role: 'list' }, visible.map((r) => listRow(r, today))));
+    const items = visible.map((r) => listRow(r, today));
+    // Separatore "Chiusi (N)" prima del primo chiuso, se ci sono anche aperti.
+    // Col filtro Inviata l'ordine è per data di invio, quindi niente separatore.
+    if (filtri.email !== 'inviata') {
+      const primoChiuso = visible.findIndex((r) => CHIUSI.has(r.stato));
+      if (primoChiuso > 0) {
+        const n = visible.length - primoChiuso;
+        items.splice(primoChiuso, 0, h('li', { class: 'rows-divider' }, `Chiusi (${n})`));
+      }
+    }
+    content.replaceChildren(h('ul', { class: 'rows', role: 'list' }, items));
   }
 
   // ---------- nuovo prospect ----------
@@ -203,7 +213,7 @@ export default async function lista(main, { sb, state }) {
     const dialog = nuovoDialog({
       sb, state, origini: lookups.origini, rows,
       onCreated: (p) => {
-        rows = [...rows, p].sort(byNome);
+        rows = [...rows, p].sort(byChiusiPoiNome);
         buildFilters();
         renderList();
         status.replaceChildren(h('p', { class: 'notice' },
@@ -225,6 +235,8 @@ export default async function lista(main, { sb, state }) {
 
 // Ordine alfabetico italiano, con i numeri in ordine naturale (2 prima di 10)
 const byNome = (a, b) => a.nome_attivita.localeCompare(b.nome_attivita, 'it', { numeric: true, sensitivity: 'base' });
+// Prima gli aperti, poi i chiusi (vinto, perso); dentro ogni gruppo ordine alfabetico
+const byChiusiPoiNome = (a, b) => (CHIUSI.has(a.stato) - CHIUSI.has(b.stato)) || byNome(a, b);
 
 // ---------- riga ----------
 
@@ -233,7 +245,8 @@ function listRow(r, today) {
   const luogo = [r.citta, r.settore].filter((x) => x?.trim()).join(', ');
   const azione = r.prossima_azione?.trim();
 
-  return h('li', { class: `row${late ? ' row-late' : ''}` },
+  const cls = ['row', late ? 'row-late' : '', r.stato === 'perso' ? 'row-perso' : ''].filter(Boolean).join(' ');
+  return h('li', { class: cls },
     h('a', { class: 'row-main', href: `#/prospect/${r.id}` },
       h('span', { class: 'row-name' }, r.nome_attivita),
       h('span', { class: 'row-meta' }, statoBadge(r.stato), luogo ? h('span', { class: 'row-place' }, luogo) : null),

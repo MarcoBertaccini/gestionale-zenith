@@ -652,6 +652,27 @@ input[aria-invalid="true"] { border-color: var(--late); }
 }
 .row-action:empty { display: none; }
 .row-email { flex-basis: 100%; color: var(--muted); font-size: 0.8125rem; }
+
+/* Prospect chiusi in fondo alla lista */
+.rows-divider {
+  padding: var(--space-2) var(--space-4);
+  border-top: 1px solid var(--line);
+  background: var(--bg);
+  color: var(--muted);
+  font-size: var(--text-sm);
+  font-weight: 700;
+}
+.rows-divider + .row { border-top: 1px solid var(--line); }
+
+/* Perso: riga spenta, nome barrato, etichetta ben visibile */
+.row-perso { background: #F1F3F4; }
+.row-perso .row-name {
+  color: var(--muted);
+  text-decoration: line-through;
+  text-decoration-thickness: 1px;
+  text-decoration-color: #8D979F;
+}
+.row-perso .badge-perso { background: #3D4750; color: #fff; }
 .row-date { color: var(--muted); }
 
 .badge {
