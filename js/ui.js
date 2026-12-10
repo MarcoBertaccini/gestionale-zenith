@@ -122,8 +122,15 @@ export function motivoPersoTesto(prospect, motivi) {
  * - 'da-chiamare': stato Da chiamare senza richiamo in programma (mai sentito);
  * - null: tutti gli altri.
  */
+// Prossima azione quando è il prospect a ricontattarci: nessuna data, non va in Oggi.
+export const AZIONE_ATTESA = 'Aspettare che ci ricontattino';
+export function isInAttesa(p) {
+  return normalize(p.prossima_azione).startsWith('aspett') && !p.prossima_azione_data;
+}
+
 export function categoriaChiamata(p) {
   if (p.stato === 'vinto' || p.stato === 'perso') return null;
+  if (isInAttesa(p)) return null; // già sentito: né verde né arancione
   if (p.stato === 'non_risponde' || normalize(p.prossima_azione).startsWith('richiam')) return 'richiamare';
   if (p.stato === 'da_chiamare') return 'da-chiamare';
   return null;

@@ -1,7 +1,7 @@
 // Azioni della scheda: Registra chiamata, Segna demo inviata, Aggiungi nota.
 import { h } from '../dom.js';
 import { addDaysISO } from '../format.js';
-import { openSheet, field, statoNome, isMotivoAltro } from '../ui.js';
+import { openSheet, field, statoNome, isMotivoAltro, AZIONE_ATTESA } from '../ui.js';
 
 const MAX_TENTATIVI = 3; // al 3° "Non risponde" la funzione registra_chiamata chiude come Perso
 
@@ -30,9 +30,33 @@ export function registraChiamata({ sb, prospect, esiti, motivi }) {
 
     const azione = h('input', { id: 'rc-azione', autocomplete: 'off' });
     const data = h('input', { id: 'rc-data', type: 'date' });
+    const dataBox = field('rc-data', 'Data', data);
     const azioneBox = h('div', { class: 'form-2col' },
       field('rc-azione', 'Prossima azione', azione),
-      field('rc-data', 'Data', data));
+      dataBox);
+
+    // "Mi ricontattano loro": niente data, quindi il prospect non compare in Oggi
+    const attesa = h('input', { type: 'checkbox', id: 'rc-attesa', class: 'switch-input', role: 'switch' });
+    const attesaBox = h('div', {},
+      h('label', { class: 'switch', for: 'rc-attesa' },
+        attesa,
+        h('span', { class: 'switch-track', 'aria-hidden': 'true' }),
+        h('span', {}, 'Mi ricontattano loro')),
+      h('p', { class: 'field-hint-muted', id: 'rc-attesa-hint' }, 'Nessuna data: non comparirà in Oggi.'));
+    attesa.setAttribute('aria-describedby', 'rc-attesa-hint');
+    let proposta = { azione: '', data: '' };
+    function applyAttesa() {
+      if (attesa.checked) {
+        azione.value = AZIONE_ATTESA;
+        data.value = '';
+      } else {
+        azione.value = proposta.azione;
+        data.value = proposta.data;
+      }
+      dataBox.hidden = attesa.checked;
+      azioneBox.classList.toggle('form-2col', !attesa.checked); // senza data l'azione prende tutta la riga
+    }
+    attesa.addEventListener('change', applyAttesa);
 
     const motivo = h('select', { id: 'rc-motivo', 'aria-describedby': 'rc-error' },
       h('option', { value: '' }, 'Scegli il motivo'),
@@ -56,7 +80,7 @@ export function registraChiamata({ sb, prospect, esiti, motivi }) {
     const notaBox = field('rc-nota', 'Nota (facoltativa)', nota);
 
     const details = h('div', { class: 'form', hidden: true },
-      statoInfo, avviso, azioneBox, motivoBox, percheBox, prezzoBox, notaBox);
+      statoInfo, avviso, attesaBox, azioneBox, motivoBox, percheBox, prezzoBox, notaBox);
 
     const error = h('p', { class: 'form-error', id: 'rc-error', role: 'alert', hidden: true });
     const submit = h('button', { type: 'submit', class: 'btn btn-primary', disabled: true }, 'Salva chiamata');
@@ -98,6 +122,12 @@ export function registraChiamata({ sb, prospect, esiti, motivi }) {
       azioneBox.hidden = !hasAzione;
       azione.value = e.azione_proposta ?? '';
       data.value = hasAzione && e.giorni_proposti != null ? addDaysISO(e.giorni_proposti, e.giorni_lavorativi) : '';
+      proposta = { azione: azione.value, data: data.value };
+      // Solo se ci hai parlato (non con "Non risponde")
+      attesaBox.hidden = !hasAzione || e.incrementa_tentativi;
+      attesa.checked = false;
+      dataBox.hidden = false;
+      azioneBox.classList.add('form-2col');
 
       motivoBox.hidden = !e.richiede_motivo;
       if (!e.richiede_motivo) motivo.value = '';
@@ -135,7 +165,7 @@ export function registraChiamata({ sb, prospect, esiti, motivi }) {
       }
       perche.removeAttribute('aria-invalid');
       const hasAzione = !azioneBox.hidden;
-      if (hasAzione && azione.value.trim() && !data.value) {
+      if (hasAzione && !attesa.checked && azione.value.trim() && !data.value) {
         error.textContent = 'Scegli la data della prossima azione.';
         error.hidden = false;
         data.focus();
@@ -156,7 +186,7 @@ export function registraChiamata({ sb, prospect, esiti, motivi }) {
         p_esito_id: esito.id,
         p_testo: nota.value.trim() || null,
         p_prossima_azione: hasAzione ? (azione.value.trim() || null) : null,
-        p_prossima_azione_data: hasAzione ? (data.value || null) : null,
+        p_prossima_azione_data: hasAzione && !attesa.checked ? (data.value || null) : null,
         p_motivo_perso_id: esito.richiede_motivo ? Number(motivo.value) : null,
         p_prezzo_proposto: prezzoVal,
       });
